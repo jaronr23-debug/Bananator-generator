@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍌 Banana Generator</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: radial-gradient(ellipse at 50% 50%, #1a1a3e 0%, #090910 100%);
+      min-height: 100vh; overflow: hidden;
+      font-family: 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif;
+    }
+    #hint {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      color: rgba(255,255,255,0.28); font-size: 14px; pointer-events: none;
+      z-index: 1000; letter-spacing: 0.4px;
+    }
+    kbd {
+      background: rgba(255,255,255,0.12); padding: 1px 9px; border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    #counter {
+      position: fixed; top: 16px; right: 20px; color: rgba(255,255,255,0.22);
+      font-size: 13px; pointer-events: none; z-index: 1000;
+    }
+
+    /* ── card ── */
+    .banana {
+      position: fixed; pointer-events: none; z-index: 100;
+      text-align: center; width: 92px;
+      transform: translate(-50%,-50%) scale(0);
+      animation: bananaPop 0.45s cubic-bezier(0.34,1.56,0.64,1) forwards;
+    }
+    @keyframes bananaPop {
+      0%   { transform: translate(-50%,-50%) scale(0)    rotate(-18deg); opacity:0; }
+      60%  { transform: translate(-50%,-50%) scale(1.18) rotate(5deg);   opacity:1; }
+      82%  { transform: translate(-50%,-50%) scale(0.93) rotate(-2deg);  opacity:1; }
+      100% { transform: translate(-50%,-50%) scale(1)    rotate(0deg);   opacity:1; }
+    }
+    @keyframes bananaFade {
+      from { transform: translate(-50%,-50%) scale(1);            opacity:1; }
+      to   { transform: translate(-50%,-50%) translateY(-22px) scale(0.4); opacity:0; }
+    }
+    .banana.bye { animation: bananaFade 0.38s ease-in forwards; }
+
+    /* ── loot spin: Y-axis flip + bob, starts after pop ── */
+    .banana-inner {
+      animation: lootDrop 1.15s ease-in-out 0.45s infinite;
+    }
+    @keyframes lootDrop {
+      0%   { transform: perspective(400px) translateY(0px)    rotateY(0deg);   }
+      25%  { transform: perspective(400px) translateY(-12px)  rotateY(90deg);  }
+      50%  { transform: perspective(400px) translateY(0px)    rotateY(180deg); }
+      75%  { transform: perspective(400px) translateY(-12px)  rotateY(270deg); }
+      100% { transform: perspective(400px) translateY(0px)    rotateY(360deg); }
+    }
+
+    .banana-art { display: block; line-height: 1; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.55)); }
+    .banana-label {
+      display: inline-block; margin-top: 5px; font-size: 9px; font-weight: 800;
+      color: #fff; padding: 3px 8px; border-radius: 20px; letter-spacing: 0.5px;
+      text-transform: uppercase; text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    }
+
+    /* ── type glows ── */
+    .type-ice        .banana-art { filter: drop-shadow(0 0 10px #00e5ff) drop-shadow(0 0 4px #b8f6ff); }
+    .type-ice        .banana-label { background:rgba(0,210,255,.3); border:1px solid rgba(0,220,255,.65); color:#aaf9ff; }
+    .type-icecream   .banana-art { filter: drop-shadow(0 0 8px #ff88bb); }
+    .type-icecream   .banana-label { background:rgba(255,182,193,.3); border:1px solid rgba(255,110,180,.65); color:#ffcce0; }
+    .type-boat       .banana-label { background:rgba(30,144,255,.3); border:1px solid rgba(30,144,255,.65); }
+    .type-strawberry .banana-art { filter: drop-shadow(0 0 10px #ff4d6d); }
+    .type-strawberry .banana-label { background:rgba(255,80,110,.3); border:1px solid rgba(255,0,60,.65); color:#ffaac0; }
+    .type-zombie     .banana-art { filter: drop-shadow(0 0 10px #00ff44) drop-shadow(0 2px 5px rgba(0,0,0,.6)); }
+    .type-zombie     .banana-label { background:rgba(0,200,60,.28); border:1px solid rgba(0,255,70,.65); color:#afffaf; }
+    .type-cosmic     .banana-art { filter: drop-shadow(0 0 14px #bf00ff) drop-shadow(0 0 6px #aa44ff); }
+    .type-cosmic     .banana-label { background:rgba(140,0,255,.3); border:1px solid rgba(180,0,255,.65); color:#e0aaff; }
+    .type-choco      .banana-art { filter: drop-shadow(0 0 6px #8b4513) drop-shadow(0 3px 8px rgba(0,0,0,.6)); }
+    .type-choco      .banana-label { background:rgba(110,60,15,.5); border:1px solid rgba(160,90,30,.75); color:#d4a76a; }
+    .type-ninja      .banana-art { filter: drop-shadow(0 0 4px rgba(255,255,255,.18)) drop-shadow(0 2px 8px rgba(0,0,0,.8)); }
+    .type-ninja      .banana-label { background:rgba(18,18,18,.85); border:1px solid rgba(90,90,90,.55); color:#888; }
+    .type-fire       .banana-label { background:rgba(255,100,0,.35); border:1px solid rgba(255,50,0,.7); }
+    .type-golden     .banana-label { background:rgba(255,215,0,.25); border:1px solid rgba(255,215,0,.75); color:#ffd700; }
+    .type-rainbow    .banana-label { background:linear-gradient(90deg,rgba(255,50,100,.35),rgba(50,100,255,.35)); border:1px solid rgba(255,255,255,.4); }
+    .type-baby       .banana-label { background:rgba(255,192,203,.4); border:1px solid rgba(255,110,180,.75); color:#ffc4d9; }
+
+    /* ── special per-type animations on .banana-art ── */
+    .type-golden  .banana-art { animation: goldPulse 0.95s ease-in-out infinite alternate; }
+    @keyframes goldPulse {
+      from { filter: drop-shadow(0 0 8px gold)   drop-shadow(0 0 3px #ffff88); }
+      to   { filter: drop-shadow(0 0 22px #ffd700) drop-shadow(0 0 9px #fff8aa); }
+    }
+    .type-fire .banana-art { animation: firePulse 0.22s ease-in-out infinite alternate; }
+    @keyframes firePulse {
+      from { transform: scale(1)    rotate(-1.5deg); filter: drop-shadow(0 0 8px #ff4500)  drop-shadow(0 -2px 6px #ff6600); }
+      to   { transform: scale(1.06) rotate(1.5deg);  filter: drop-shadow(0 0 16px #ff6600) drop-shadow(0 -4px 10px #ffaa00); }
+    }
+    .type-rainbow .banana-art { animation: rainbowHue 0.8s linear infinite; }
+    @keyframes rainbowHue {
+      from { filter: hue-rotate(0deg)   brightness(1.15) drop-shadow(0 0 6px rgba(255,255,255,.4)); }
+      to   { filter: hue-rotate(360deg) brightness(1.15) drop-shadow(0 0 6px rgba(255,255,255,.4)); }
+    }
+    .type-boat .banana-art { animation: boatBob 0.9s ease-in-out infinite alternate; }
+    @keyframes boatBob {
+      from { transform: rotate(-4deg); }
+      to   { transform: rotate(4deg);  }
+    }
+    .type-cosmic .banana-art { animation: cosmicSway 2.2s ease-in-out infinite alternate; }
+    @keyframes cosmicSway {
+      from { transform: rotate(-5deg); filter: drop-shadow(0 0 12px #bf00ff); }
+      to   { transform: rotate(5deg);  filter: drop-shadow(0 0 22px #aa44ff) drop-shadow(0 0 8px #fff); }
+    }
+    .type-baby .banana-art { animation: babyBounce 0.35s ease-in-out infinite alternate; }
+    @keyframes babyBounce {
+      from { transform: scale(1)    rotate(-5deg); }
+      to   { transform: scale(1.14) rotate(5deg);  }
+    }
+
+    /* ── particles ── */
+    .particle { position:fixed; pointer-events:none; z-index:99; user-select:none; will-change:transform,opacity; }
+  </style>
+</head>
+<body>
+<div id="hint">Press <kbd>B</kbd> to summon a banana!</div>
+<div id="counter">🍌 0</div>
+<script>
+/*
+ * UPRIGHT BANANA PATH  (viewBox "0 0 80 165")
+ * Both the outer (right) arc and the inner (left) arc curve in the SAME
+ * direction — both bulge rightward. Outer bulges more (x≈64 at mid),
+ * inner barely moves (x≈34 at mid). Stem at bottom, tip at top.
+ *
+ *  M 32,152  ← stem (bottom)
+ *  C 38,120 68,102 64,82   outer-right arc, lower half
+ *  C 62,57  54,22  42,14   outer-right arc, upper half → top tip
+ *  C 32,8   30,52  34,82   inner-left arc, upper half
+ *  C 36,112 30,132 32,152  inner-left arc, lower half → stem
+ *  Z
+ *
+ * For types needing room above (flame, sail, swirl):
+ *   same path but all y += 32, viewBox "0 0 80 197"
+ */
+
+const B = `M32,152 C38,120 68,102 64,82 C62,57 54,22 42,14 C32,8 30,52 34,82 C36,112 30,132 32,152Z`;
+const BD = `M32,184 C38,152 68,134 64,114 C62,89 54,54 42,46 C32,40 30,84 34,114 C36,144 30,164 32,184Z`;
+
+// highlight line (follows outer arc, slightly inset)
+const HL  = `M42,130 C50,104 54,78 48,48`;
+const HLD = `M42,162 C50,136 54,110 48,80`;
+
+const TYPES = [
+
+  /* ─── ICE ─────────────────────────────────────────────────────── */
+  { id:'ice', name:'❄️ Ice Banana',
+    art:`<svg viewBox="0 0 80 165" width="68" height="140" xmlns="http://www.w3.org/2000/svg">
+  <path d="${B}" fill="#c2edff" stroke="#42c6e6" stroke-width="2.5"/>
+  <path d="${HL}" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="33" cy="155" rx="5" ry="4"   fill="#3aaa66"  transform="rotate(-15,33,155)"/>
+  <ellipse cx="42" cy="12"  rx="3.5" ry="4.5" fill="#42c6e6" transform="rotate(20,42,12)"/>
+  <!-- snowflake centred in the body -->
+  <line x1="49" y1="58" x2="49" y2="86" stroke="#42c6e6" stroke-width="2.2"/>
+  <line x1="36" y1="65" x2="62" y2="79" stroke="#42c6e6" stroke-width="2.2"/>
+  <line x1="62" y1="65" x2="36" y2="79" stroke="#42c6e6" stroke-width="2.2"/>
+  <circle cx="49" cy="58" r="3"   fill="#42c6e6"/>
+  <circle cx="49" cy="86" r="3"   fill="#42c6e6"/>
+  <circle cx="36" cy="65" r="3"   fill="#42c6e6"/>
+  <circle cx="62" cy="79" r="3"   fill="#42c6e6"/>
+  <circle cx="62" cy="65" r="3"   fill="#42c6e6"/>
+  <circle cx="36" cy="79" r="3"   fill="#42c6e6"/>
+  <!-- tiny snowflakes -->
+  <line x1="44" y1="108" x2="44" y2="118" stroke="#80d8f0" stroke-width="1.8"/>
+  <line x1="39" y1="113" x2="49" y2="113" stroke="#80d8f0" stroke-width="1.8"/>
+  <line x1="52" y1="32"  x2="52" y2="42"  stroke="#80d8f0" stroke-width="1.8"/>
+  <line x1="47" y1="37"  x2="57" y2="37"  stroke="#80d8f0" stroke-width="1.8"/>
+  <circle cx="38" cy="94"  r="2" fill="#dff6ff" opacity="0.9"/>
+  <circle cx="58" cy="100" r="2" fill="#dff6ff" opacity="0.9"/>
+  <circle cx="46" cy="128" r="2" fill="#dff6ff" opacity="0.8"/>
+</svg>`,
+    fx(x,y){ burst(x,y,['❄','✦','❅','❆','·','✧','*'],'#00f0ff','expand',15,55,125); }
+  },
+
+  /* ─── ICE CREAM ───────────────────────────────────────────────── */
+  { id:'icecream', name:'🍦 Ice Cream Banana',
+    art:`<svg viewBox="0 0 80 197" width="68" height="167" xmlns="http://www.w3.org/2000/svg">
+  <!-- swirl above banana -->
+  <path d="M36,46 C34,30 40,20 45,26 C46,16 52,10 56,18 C58,10 64,12 62,22 C65,14 70,18 67,30 C70,22 74,26 70,38"
+        fill="#fff4fb" stroke="#ffaadd" stroke-width="2"/>
+  <path d="M38,44 Q46,32 52,36 Q58,30 64,36 Q68,30 70,38"
+        fill="none" stroke="#ffbbee" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- banana body shifted down 32px -->
+  <path d="${BD}" fill="#ffcce6" stroke="#ff88bb" stroke-width="2.5"/>
+  <path d="${HLD}" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="33" cy="187" rx="5" ry="4"   fill="#c0006a"  transform="rotate(-15,33,187)"/>
+  <ellipse cx="42" cy="44"  rx="3.5" ry="4.5" fill="#ff88bb" transform="rotate(20,42,44)"/>
+  <!-- sprinkles on body -->
+  <line x1="50" y1="100" x2="58" y2="103" stroke="#ff44aa" stroke-width="3" stroke-linecap="round"/>
+  <line x1="54" y1="120" x2="62" y2="117" stroke="#9966ff" stroke-width="3" stroke-linecap="round"/>
+  <line x1="44" y1="140" x2="50" y2="137" stroke="#ff8833" stroke-width="3" stroke-linecap="round"/>
+  <line x1="38" y1="158" x2="46" y2="162" stroke="#44ccff" stroke-width="3" stroke-linecap="round"/>
+  <line x1="56" y1="160" x2="62" y2="156" stroke="#66dd44" stroke-width="3" stroke-linecap="round"/>
+</svg>`,
+    fx(x,y){
+      burst(x,y,['·','•','○','◆','◇'],'#ff69b4','up',14,50,105);
+      burst(x,y,['🍫','🍬'],'#ff69b4','up',4,40,80);
+    }
+  },
+
+  /* ─── BOAT ─────────────────────────────────────────────────────── */
+  { id:'boat', name:'⛵ Boat Banana',
+    art:`<svg viewBox="0 0 115 197" width="98" height="167" xmlns="http://www.w3.org/2000/svg">
+  <!-- mast (from top tip) -->
+  <line x1="42" y1="46" x2="42" y2="10" stroke="#8b4513" stroke-width="3"/>
+  <!-- sail -->
+  <path d="M42,11 L96,36 L42,47Z" fill="rgba(255,255,255,0.95)" stroke="#ccc" stroke-width="1.5"/>
+  <!-- flag -->
+  <path d="M42,10 L56,4 L42,8Z" fill="#ff3333"/>
+  <circle cx="96" cy="36" r="2.2" fill="#555"/>
+  <!-- banana body -->
+  <path d="${BD}" fill="#ffe744" stroke="#c8a000" stroke-width="2.5"/>
+  <path d="${HLD}" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="33" cy="187" rx="5" ry="4"   fill="#6a8a20" transform="rotate(-15,33,187)"/>
+  <ellipse cx="42" cy="44"  rx="3.5" ry="4.5" fill="#c8a000" transform="rotate(20,42,44)"/>
+  <!-- waves at bottom -->
+  <path d="M4,192 Q16,186 28,192 Q40,198 52,192 Q64,186 76,192 Q88,198 100,192"
+        fill="none" stroke="#1e90ff" stroke-width="2.2" opacity="0.65"/>
+  <ellipse cx="42" cy="188" rx="30" ry="4" fill="rgba(30,144,255,0.14)"/>
+</svg>`,
+    fx(x,y){ burst(x,y,['〰','~','≈','∿','〜','≋'],'#1e90ff','wave',13,45,100); }
+  },
+
+  /* ─── STRAWBERRY ───────────────────────────────────────────────── */
+  { id:'strawberry', name:'🍓 Strawberry Banana',
+    art:`<svg viewBox="0 0 80 165" width="68" height="140" xmlns="http://www.w3.org/2000/svg">
+  <path d="${B}" fill="#e8294a" stroke="#b80030" stroke-width="2.5"/>
+  <path d="${HL}" fill="none" stroke="rgba(255,180,180,0.7)" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- green leaf tips -->
+  <path d="M32,152 C26,144 22,150 28,158 C24,148 32,152 32,152Z" fill="#2a8438"/>
+  <path d="M42,14 C48,6 52,12 46,18 C50,8 42,14 42,14Z" fill="#2a8438"/>
+  <!-- seed dots scattered on body -->
+  <ellipse cx="44" cy="38"  rx="2.8" ry="3.6" fill="#8b0020" transform="rotate(-20,44,38)"/>
+  <ellipse cx="52" cy="55"  rx="2.8" ry="3.6" fill="#8b0020" transform="rotate(-10,52,55)"/>
+  <ellipse cx="58" cy="74"  rx="2.8" ry="3.6" fill="#8b0020" transform="rotate(0,58,74)"/>
+  <ellipse cx="58" cy="96"  rx="2.8" ry="3.6" fill="#8b0020" transform="rotate(5,58,96)"/>
+  <ellipse cx="52" cy="116" rx="2.8" ry="3.6" fill="#8b0020" transform="rotate(10,52,116)"/>
+  <ellipse cx="44" cy="132" rx="2.8" ry="3.6" fill="#8b0020" transform="rotate(15,44,132)"/>
+  <ellipse cx="36" cy="60"  rx="2.8" ry="3.6" fill="#8b0020" transform="rotate(-30,36,60)"/>
+  <ellipse cx="38" cy="90"  rx="2.8" ry="3.6" fill="#8b0020" transform="rotate(-15,38,90)"/>
+  <ellipse cx="38" cy="118" rx="2.8" ry="3.6" fill="#8b0020" transform="rotate(-8,38,118)"/>
+</svg>`,
+    fx(x,y){
+      burst(x,y,['❤','♥','·','✦','♡'],'#ff4d6d','up',14,50,110);
+      burst(x,y,['🍓'],'#ff4d6d','up',3,40,75);
+    }
+  },
+
+  /* ─── GOLDEN ───────────────────────────────────────────────────── */
+  { id:'golden', name:'✨ Golden Banana',
+    art:`<svg viewBox="0 0 95 165" width="80" height="140" xmlns="http://www.w3.org/2000/svg">
+  <!-- rays -->
+  <line x1="42" y1="14"  x2="42"  y2="2"   stroke="#ffd700" stroke-width="2.4" opacity="0.88"/>
+  <line x1="56" y1="18"  x2="66"  y2="8"   stroke="#ffd700" stroke-width="2.2" opacity="0.82"/>
+  <line x1="66" y1="36"  x2="78"  y2="28"  stroke="#ffd700" stroke-width="2.2" opacity="0.82"/>
+  <line x1="66" y1="62"  x2="80"  y2="58"  stroke="#ffd700" stroke-width="2.2" opacity="0.80"/>
+  <line x1="64" y1="90"  x2="78"  y2="92"  stroke="#ffd700" stroke-width="2.2" opacity="0.78"/>
+  <line x1="28" y1="20"  x2="18"  y2="10"  stroke="#ffd700" stroke-width="2.2" opacity="0.82"/>
+  <line x1="22" y1="50"  x2="10"  y2="44"  stroke="#ffd700" stroke-width="2.2" opacity="0.80"/>
+  <line x1="22" y1="82"  x2="8"   y2="84"  stroke="#ffd700" stroke-width="2.2" opacity="0.76"/>
+  <!-- body -->
+  <path d="${B}" fill="#ffd700" stroke="#c8a200" stroke-width="2.5"/>
+  <path d="${HL}" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="4" stroke-linecap="round"/>
+  <path d="${HL}" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-linecap="round" transform="translate(6,4)"/>
+  <ellipse cx="33" cy="155" rx="5" ry="4"   fill="#b88800" transform="rotate(-15,33,155)"/>
+  <ellipse cx="42" cy="12"  rx="3.5" ry="4.5" fill="#c8a200" transform="rotate(20,42,12)"/>
+  <!-- 8-point star -->
+  <polygon points="49,58 51,65 58,65 52,70 54,77 49,72 44,77 46,70 40,65 47,65"
+           fill="#fffacc" opacity="0.95"/>
+</svg>`,
+    fx(x,y){ burst(x,y,['✦','★','✧','⭐','⋆','✯','·'],'#ffd700','expand',20,60,135); }
+  },
+
+  /* ─── FIRE ─────────────────────────────────────────────────────── */
+  { id:'fire', name:'🔥 Fire Banana',
+    art:`<svg viewBox="0 0 80 197" width="68" height="167" xmlns="http://www.w3.org/2000/svg">
+  <!-- flames above top tip -->
+  <path d="M30,46 C28,28 34,18 37,28 C38,16 44,8 46,20 C48,10 54,6 54,18 C56,8 62,12 60,24 C63,14 68,20 64,34"
+        fill="#ff4500" opacity="0.96"/>
+  <path d="M33,46 C32,30 37,22 40,30 C41,20 47,14 48,24 C50,16 55,12 55,22 C58,14 62,18 60,28"
+        fill="#ff8800" opacity="0.90"/>
+  <path d="M37,46 C36,33 40,26 42,32 C44,24 48,20 49,28 C52,22 56,20 55,28"
+        fill="#ffcc00" opacity="0.85"/>
+  <!-- banana body -->
+  <path d="${BD}" fill="#ff6800" stroke="#cc2800" stroke-width="2.5"/>
+  <path d="${HLD}" fill="none" stroke="rgba(255,210,100,0.75)" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- charred tips -->
+  <ellipse cx="33" cy="187" rx="7" ry="5" fill="#1a0800" opacity="0.82"/>
+  <ellipse cx="42" cy="44"  rx="5" ry="4" fill="#1a0800" opacity="0.78"/>
+  <!-- embers -->
+  <circle cx="28" cy="40" r="2.5" fill="#ff4500" opacity="0.88"/>
+  <circle cx="58" cy="30" r="2"   fill="#ff8800" opacity="0.80"/>
+  <circle cx="44" cy="22" r="2"   fill="#ffcc00" opacity="0.75"/>
+</svg>`,
+    fx(x,y){
+      burst(x,y,['✦','·','▲','△','◆'],'#ff6600','fire',16,45,100);
+      burst(x,y,['🔥'],'#ff4400','fire',4,30,70);
+    }
+  },
+
+  /* ─── RAINBOW ──────────────────────────────────────────────────── */
+  { id:'rainbow', name:'🌈 Rainbow Banana',
+    art:`<svg viewBox="0 0 80 165" width="68" height="140" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="rbG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#ff0040"/>
+      <stop offset="20%"  stop-color="#ff6600"/>
+      <stop offset="40%"  stop-color="#ffee00"/>
+      <stop offset="60%"  stop-color="#00cc44"/>
+      <stop offset="80%"  stop-color="#0088ff"/>
+      <stop offset="100%" stop-color="#aa00ff"/>
+    </linearGradient>
+  </defs>
+  <path d="${B}" fill="url(#rbG)" stroke="rgba(255,255,255,0.42)" stroke-width="2.5"/>
+  <path d="${HL}" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="33" cy="155" rx="5" ry="4"   fill="rgba(170,0,255,0.7)" transform="rotate(-15,33,155)"/>
+  <ellipse cx="42" cy="12"  rx="3.5" ry="4.5" fill="rgba(255,0,64,0.7)"  transform="rotate(20,42,12)"/>
+  <circle cx="50" cy="72" r="7" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.55)" stroke-width="1.8"/>
+  <circle cx="50" cy="72" r="3" fill="rgba(255,255,255,0.75)"/>
+  <circle cx="40" cy="106" r="2" fill="rgba(255,255,255,0.55)"/>
+  <circle cx="54" cy="42"  r="2" fill="rgba(255,255,255,0.55)"/>
+</svg>`,
+    fx(x,y){ rainbowBurst(x,y); }
+  },
+
+  /* ─── ZOMBIE ────────────────────────────────────────────────────── */
+  { id:'zombie', name:'🧟 Zombie Banana',
+    art:`<svg viewBox="0 0 80 165" width="68" height="140" xmlns="http://www.w3.org/2000/svg">
+  <path d="${B}" fill="#4a7a38" stroke="#2c5018" stroke-width="2.5"/>
+  <path d="${HL}" fill="none" stroke="rgba(140,220,130,0.48)" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="33" cy="155" rx="5" ry="4" fill="#1e3c10"  transform="rotate(-15,33,155)"/>
+  <ellipse cx="42" cy="12"  rx="3.5" ry="4.5" fill="#2c5018" transform="rotate(20,42,12)"/>
+  <!-- skin cracks -->
+  <path d="M44,42 C44,50 48,50 48,58" fill="none" stroke="#2c5018" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M50,72 C50,80 54,80 53,88" fill="none" stroke="#2c5018" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M46,108 C45,116 49,116 48,124" fill="none" stroke="#2c5018" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- rot blotches -->
+  <ellipse cx="48" cy="52" rx="7" ry="4.5" fill="#3a6028" opacity="0.82"/>
+  <ellipse cx="53" cy="80" rx="7" ry="4.5" fill="#3a6028" opacity="0.82"/>
+  <ellipse cx="50" cy="116" rx="6" ry="4"  fill="#3a6028" opacity="0.75"/>
+  <!-- zombie face (eyes + grimace) -->
+  <circle cx="42" cy="68" r="4"   fill="#111a00" opacity="0.75"/>
+  <circle cx="56" cy="60" r="4"   fill="#111a00" opacity="0.75"/>
+  <circle cx="43" cy="67" r="1.6" fill="#88ff44" opacity="0.9"/>
+  <circle cx="57" cy="59" r="1.6" fill="#88ff44" opacity="0.9"/>
+  <path d="M40,78 Q49,84 58,78" fill="none" stroke="#111a00" stroke-width="2.2" stroke-linecap="round"/>
+</svg>`,
+    fx(x,y){
+      burst(x,y,['·','•','▾','○','◇'],'#00ff44','drip',13,35,90);
+      burst(x,y,['☠','💀'],'#00cc33','drip',3,25,65);
+    }
+  },
+
+  /* ─── COSMIC ────────────────────────────────────────────────────── */
+  { id:'cosmic', name:'🌌 Cosmic Banana',
+    art:`<svg viewBox="0 0 80 165" width="68" height="140" xmlns="http://www.w3.org/2000/svg">
+  <path d="${B}" fill="#1a0645" stroke="#5500bb" stroke-width="2.5"/>
+  <path d="${HL}" fill="none" stroke="rgba(170,120,255,0.60)" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="33" cy="155" rx="5" ry="4"   fill="#330088" transform="rotate(-15,33,155)"/>
+  <ellipse cx="42" cy="12"  rx="3.5" ry="4.5" fill="#5500bb" transform="rotate(20,42,12)"/>
+  <!-- planet ring around middle -->
+  <ellipse cx="50" cy="80" rx="26" ry="9" fill="none" stroke="#8822ff" stroke-width="2.2" transform="rotate(-15,50,80)"/>
+  <!-- planet -->
+  <circle cx="50" cy="80" r="12"  fill="#4400aa"/>
+  <circle cx="50" cy="80" r="7.5" fill="#7733cc"/>
+  <circle cx="50" cy="80" r="3.5" fill="#bbaaff"/>
+  <!-- stars -->
+  <circle cx="38" cy="36" r="2.5" fill="#fff" opacity="0.92"/>
+  <circle cx="58" cy="44" r="2"   fill="#fff" opacity="0.90"/>
+  <circle cx="36" cy="64" r="1.8" fill="#fff" opacity="0.82"/>
+  <circle cx="60" cy="120" r="1.8" fill="#fff" opacity="0.82"/>
+  <circle cx="38" cy="108" r="1.5" fill="#eeddff" opacity="0.78"/>
+  <circle cx="56" cy="138" r="1.5" fill="#eeddff" opacity="0.78"/>
+  <circle cx="46" cy="24"  r="2"   fill="#fff"    opacity="0.92"/>
+</svg>`,
+    fx(x,y){
+      burst(x,y,['✦','·','✧','○','◆','⋆'],'#bf00ff','expand',18,60,130);
+      burst(x,y,['⭐','🌟'],'#bf00ff','expand',4,50,100);
+    }
+  },
+
+  /* ─── CHOCO ─────────────────────────────────────────────────────── */
+  { id:'choco', name:'🍫 Choco Banana',
+    art:`<svg viewBox="0 0 80 197" width="68" height="167" xmlns="http://www.w3.org/2000/svg">
+  <!-- standard banana position (not shifted) — drips extend below -->
+  <path d="${B}" fill="#5a2b00" stroke="#381900" stroke-width="2.5"/>
+  <path d="${HL}" fill="none" stroke="rgba(190,130,70,0.60)" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="33" cy="155" rx="5" ry="4"   fill="#2a1200" transform="rotate(-15,33,155)"/>
+  <ellipse cx="42" cy="12"  rx="3.5" ry="4.5" fill="#381900" transform="rotate(20,42,12)"/>
+  <!-- chunk facets -->
+  <path d="M40,44 L54,40 L48,56Z"  fill="#8b4513" opacity="0.55"/>
+  <path d="M46,68 L60,66 L56,82Z"  fill="#8b4513" opacity="0.55"/>
+  <path d="M50,96 L62,96 L58,112Z" fill="#8b4513" opacity="0.50"/>
+  <circle cx="46" cy="74"  r="4"   fill="#8b4513" opacity="0.72"/>
+  <circle cx="52" cy="104" r="3.5" fill="#8b4513" opacity="0.72"/>
+  <circle cx="44" cy="130" r="3.5" fill="#8b4513" opacity="0.68"/>
+  <!-- chocolate drips hanging below stem -->
+  <path d="M28,154 C28,162 30,170 30,178" fill="none" stroke="#381900" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M34,155 C34,163 36,172 35,182" fill="none" stroke="#381900" stroke-width="4"   stroke-linecap="round"/>
+  <path d="M40,155 C40,163 42,172 41,183" fill="none" stroke="#381900" stroke-width="4"   stroke-linecap="round"/>
+  <circle cx="30" cy="178" r="3.5" fill="#381900"/>
+  <circle cx="35" cy="182" r="3"   fill="#381900"/>
+  <circle cx="41" cy="183" r="3"   fill="#381900"/>
+</svg>`,
+    fx(x,y){
+      burst(x,y,['·','•','▾','▿','◦'],'#c8702a','drip',12,30,85);
+      burst(x,y,['🍫'],'#8b4513','drip',3,25,60);
+    }
+  },
+
+  /* ─── BABY ──────────────────────────────────────────────────────── */
+  { id:'baby', name:'👶 Baby Banana',
+    art:`<svg viewBox="0 0 54 112" width="46" height="95" xmlns="http://www.w3.org/2000/svg">
+  <!-- scaled-down upright banana (0.675×) -->
+  <path d="M22,103 C26,81 46,69 43,56 C42,39 37,15 28,9 C22,5 20,35 23,56 C24,76 20,90 22,103Z"
+        fill="#ffe93e" stroke="#d4a000" stroke-width="2"/>
+  <path d="M29,88 C34,71 37,53 33,33" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.8" stroke-linecap="round"/>
+  <ellipse cx="22" cy="105" rx="3.5" ry="3" fill="#3aaa66" transform="rotate(-15,22,105)"/>
+  <ellipse cx="28" cy="8"   rx="2.5" ry="3" fill="#d4a000" transform="rotate(20,28,8)"/>
+  <!-- cute face -->
+  <circle cx="32" cy="50" r="3.5" fill="#333" opacity="0.88"/>
+  <circle cx="40" cy="44" r="3.5" fill="#333" opacity="0.88"/>
+  <circle cx="33" cy="49" r="1.4" fill="#fff" opacity="0.92"/>
+  <circle cx="41" cy="43" r="1.4" fill="#fff" opacity="0.92"/>
+  <path d="M30,58 Q36,63 42,58" fill="none" stroke="#b03a10" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- blush -->
+  <circle cx="25" cy="56" r="4.5" fill="#ff9999" opacity="0.50"/>
+  <circle cx="46" cy="50" r="4.5" fill="#ff9999" opacity="0.50"/>
+</svg>`,
+    fx(x,y){ burst(x,y,['💕','💗','✦','·','♡','♥'],'#ff69b4','up',14,40,90); }
+  },
+
+  /* ─── NINJA ─────────────────────────────────────────────────────── */
+  { id:'ninja', name:'🥷 Ninja Banana',
+    art:`<svg viewBox="0 0 80 165" width="68" height="140" xmlns="http://www.w3.org/2000/svg">
+  <path d="${B}" fill="#0e0e0e" stroke="#252525" stroke-width="2.5"/>
+  <path d="${HL}" fill="none" stroke="rgba(255,255,255,0.20)" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="33" cy="155" rx="5" ry="4" fill="#000"     transform="rotate(-15,33,155)"/>
+  <ellipse cx="42" cy="12"  rx="3.5" ry="4.5" fill="#252525" transform="rotate(20,42,12)"/>
+  <!-- ninja headband -->
+  <path d="M34,58 C36,52 42,48 50,52 C54,46 62,48 64,56 C66,50 68,56 66,62"
+        fill="#1a1a1a" stroke="#303030" stroke-width="2"/>
+  <!-- headband knot tails -->
+  <path d="M34,58 C28,62 24,68 28,74" fill="none" stroke="#1a1a1a" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M34,58 C26,64 22,72 26,78" fill="none" stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- glowing red eyes -->
+  <circle cx="46" cy="66" r="4" fill="#0e0e0e"/>
+  <circle cx="58" cy="60" r="4" fill="#0e0e0e"/>
+  <circle cx="47" cy="65" r="1.8" fill="#cc2200"/>
+  <circle cx="59" cy="59" r="1.8" fill="#cc2200"/>
+  <!-- shuriken -->
+  <polygon points="42,108 46,100 50,108 58,104" fill="#444" stroke="#666" stroke-width="1.2"/>
+  <polygon points="50,108 58,112 50,116 46,108" fill="#444" stroke="#666" stroke-width="1.2"/>
+  <circle cx="50" cy="108" r="2.5" fill="#555" stroke="#777" stroke-width="1"/>
+  <line x1="42" y1="108" x2="58" y2="108" stroke="#666" stroke-width="1"/>
+  <line x1="50" y1="100" x2="50" y2="116" stroke="#666" stroke-width="1"/>
+</svg>`,
+    fx(x,y){ ninjaBurst(x,y); }
+  },
+];
+
+// ── spawn ───────────────────────────────────────────────────────────
+let count = 0;
+const counterEl = document.getElementById('counter');
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'b' || e.key === 'B') spawnBanana();
+});
+
+function spawnBanana() {
+  const type = TYPES[Math.floor(Math.random() * TYPES.length)];
+  const pad = 95;
+  const x = pad + Math.random() * (window.innerWidth  - pad * 2);
+  const y = pad + Math.random() * (window.innerHeight - pad * 2);
+
+  const card  = document.createElement('div');
+  card.className = `banana type-${type.id}`;
+  card.style.left = x + 'px';
+  card.style.top  = y + 'px';
+
+  const inner = document.createElement('div');
+  inner.className = 'banana-inner';
+
+  const artEl = document.createElement('span');
+  artEl.className = 'banana-art';
+  artEl.innerHTML = type.art;
+
+  const lbl = document.createElement('div');
+  lbl.className = 'banana-label';
+  lbl.textContent = type.name;
+
+  inner.appendChild(artEl);
+  inner.appendChild(lbl);
+  card.appendChild(inner);
+  document.body.appendChild(card);
+
+  type.fx(x, y);
+  counterEl.textContent = `🍌 ${++count}`;
+
+  setTimeout(() => {
+    card.classList.add('bye');
+    setTimeout(() => card.remove(), 420);
+  }, 2800);
+}
+
+// ── particles ───────────────────────────────────────────────────────
+function burst(cx, cy, chars, color, mode, n, minD, maxD) {
+  for (let i = 0; i < n; i++) {
+    const ch  = chars[Math.floor(Math.random() * chars.length)];
+    const d   = minD + Math.random() * (maxD - minD);
+    const ang = Math.random() * Math.PI * 2;
+    let dx, dy;
+    switch (mode) {
+      case 'expand': dx = Math.cos(ang)*d; dy = Math.sin(ang)*d; break;
+      case 'up': case 'fire':
+        dx = (Math.random()-0.5)*d*0.9;
+        dy = -(d*0.55 + Math.random()*d*0.85); break;
+      case 'drip':
+        dx = (Math.random()-0.5)*d*0.55;
+        dy = d*0.65 + Math.random()*d*0.85; break;
+      case 'wave':
+        dx = (Math.random()>0.5?1:-1)*d;
+        dy = (Math.random()-0.5)*d*0.3; break;
+    }
+    const delay = Math.random()*160;
+    const dur   = 680 + Math.random()*580;
+    const size  = 9 + Math.random()*11;
+    const rot   = Math.random()*720 - 360;
+    setTimeout(() => spawnParticle(cx,cy,ch,color,dx,dy,dur,size,rot), delay);
+  }
+}
+
+function rainbowBurst(cx, cy) {
+  const palette = ['#ff0040','#ff6600','#ffee00','#00cc44','#0088ff','#aa00ff'];
+  const chars   = ['●','◆','▲','■','✦','★','♦'];
+  for (let i = 0; i < 20; i++) {
+    const color = palette[i % palette.length];
+    const ch    = chars[Math.floor(Math.random() * chars.length)];
+    const ang   = (i / 20) * Math.PI * 2;
+    const d     = 65 + Math.random() * 70;
+    setTimeout(() =>
+      spawnParticle(cx, cy, ch, color, Math.cos(ang)*d, Math.sin(ang)*d,
+                    850 + Math.random()*450, 10 + Math.random()*9, Math.random()*360),
+      Math.random()*90);
+  }
+}
+
+function ninjaBurst(cx, cy) {
+  const chars = ['✦','✧','✯','★','⊕','×','+'];
+  for (let i = 0; i < 14; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const d   = 60 + Math.random() * 100;
+    setTimeout(() =>
+      spawnParticle(cx, cy, chars[Math.floor(Math.random()*chars.length)],
+                    '#aaa', Math.cos(ang)*d, Math.sin(ang)*d,
+                    350+Math.random()*280, 10+Math.random()*7, Math.random()*720),
+      i * 18);
+  }
+  const ring = document.createElement('div');
+  ring.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;width:110px;height:110px;
+    border-radius:50%;border:2px solid rgba(255,255,255,0.7);
+    transform:translate(-50%,-50%) scale(0.3);opacity:1;
+    transition:transform .35s ease-out,opacity .35s ease-out;pointer-events:none;z-index:98;`;
+  document.body.appendChild(ring);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    ring.style.transform = 'translate(-50%,-50%) scale(2.2)';
+    ring.style.opacity = '0';
+  }));
+  setTimeout(() => ring.remove(), 400);
+}
+
+function spawnParticle(cx, cy, ch, color, dx, dy, dur, size, rot) {
+  const el = document.createElement('div');
+  el.className = 'particle';
+  el.textContent = ch;
+  el.style.cssText = `left:${cx}px;top:${cy}px;font-size:${size}px;color:${color};
+    opacity:1;transform:translate(-50%,-50%);
+    transition:transform ${dur}ms cubic-bezier(0.15,0,0.75,1),opacity ${dur}ms ease-in;`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    el.style.transform = `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(${rot}deg)`;
+    el.style.opacity = '0';
+  }));
+  setTimeout(() => el.remove(), dur + 60);
+}
+</script>
+</body>
+</html>
