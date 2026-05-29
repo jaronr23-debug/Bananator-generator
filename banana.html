@@ -118,6 +118,36 @@
 
     /* ── particles ── */
     .particle { position:fixed; pointer-events:none; z-index:99; user-select:none; will-change:transform,opacity; }
+
+    /* ── mega banana ── */
+    .banana-giant {
+      animation: giantBananaPop 0.7s cubic-bezier(0.34,1.56,0.64,1) forwards !important;
+      z-index: 200 !important;
+    }
+    .banana-giant .banana-inner {
+      transform: scale(5);
+      animation: none !important;
+    }
+    .banana-giant .banana-label {
+      font-size: 14px !important;
+      padding: 6px 14px !important;
+      margin-top: 20px !important;
+    }
+    @keyframes giantBananaPop {
+      0%   { transform: translate(-50%,-50%) scale(0)    rotate(-18deg); opacity:0; }
+      60%  { transform: translate(-50%,-50%) scale(1.22) rotate(5deg);   opacity:1; }
+      82%  { transform: translate(-50%,-50%) scale(0.96) rotate(-2deg);  opacity:1; }
+      100% { transform: translate(-50%,-50%) scale(1)    rotate(0deg);   opacity:1; }
+    }
+    .screen-flash {
+      position: fixed; inset: 0; pointer-events: none; z-index: 199;
+      background: rgba(255,235,50,0.4);
+      animation: flashFade 0.55s ease-out forwards;
+    }
+    @keyframes flashFade {
+      from { opacity: 1; }
+      to   { opacity: 0; }
+    }
   </style>
 </head>
 <body>
@@ -474,7 +504,48 @@ document.addEventListener('keydown', e => {
   if (e.key === 'b' || e.key === 'B') spawnBanana();
 });
 
+function spawnGiantBanana() {
+  const type = TYPES[Math.floor(Math.random() * TYPES.length)];
+  const x = window.innerWidth / 2;
+  const y = window.innerHeight / 2;
+
+  const flash = document.createElement('div');
+  flash.className = 'screen-flash';
+  document.body.appendChild(flash);
+  setTimeout(() => flash.remove(), 650);
+
+  const card = document.createElement('div');
+  card.className = `banana banana-giant type-${type.id}`;
+  card.style.left = x + 'px';
+  card.style.top  = y + 'px';
+
+  const inner = document.createElement('div');
+  inner.className = 'banana-inner';
+
+  const artEl = document.createElement('span');
+  artEl.className = 'banana-art';
+  artEl.innerHTML = type.art;
+
+  const lbl = document.createElement('div');
+  lbl.className = 'banana-label';
+  lbl.textContent = '⚡ MEGA ' + type.name;
+
+  inner.appendChild(artEl);
+  inner.appendChild(lbl);
+  card.appendChild(inner);
+  document.body.appendChild(card);
+
+  for (let i = 0; i < 3; i++) type.fx(x, y);
+  counterEl.textContent = `🍌 ${++count}`;
+
+  setTimeout(() => {
+    card.classList.add('bye');
+    setTimeout(() => card.remove(), 420);
+  }, 4500);
+}
+
 function spawnBanana() {
+  if (Math.random() < 0.05) { spawnGiantBanana(); return; }
   const type = TYPES[Math.floor(Math.random() * TYPES.length)];
   const pad = 95;
   const x = pad + Math.random() * (window.innerWidth  - pad * 2);
